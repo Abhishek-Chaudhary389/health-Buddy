@@ -23,10 +23,11 @@ coverage
 .env.*
 **/.env
 **/.env.*
-!.env.example
+.env.example
 .secrets
 secrets/
 *.secret*
+api/
 
 # Firebase, Service Accounts & Certificates
 .firebase/
