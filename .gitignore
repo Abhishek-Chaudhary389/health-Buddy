@@ -27,7 +27,6 @@ coverage
 .secrets
 secrets/
 *.secret*
-api/
 
 # Firebase, Service Accounts & Certificates
 .firebase/
