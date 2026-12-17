@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { generateQrMatrix, buildUpiPayload } from '../utils/qrCode';
+import { IconAlertTriangle, IconQrCode } from './Icons';
 
 export default function PaymentQrCard({
   amount,
@@ -31,7 +32,7 @@ export default function PaymentQrCard({
   return (
     <div className="bg-gradient-to-b from-blue-50/70 to-white rounded-2xl border-2 border-blue-200/80 p-4 text-center shadow-xs">
       <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-[#0356c5] text-[10px] font-black uppercase tracking-wider mb-2.5">
-        <span>📱</span>
+        <IconQrCode className="w-3.5 h-3.5" />
         <span>Scan & Pay UPI QR</span>
       </div>
 
@@ -65,7 +66,7 @@ export default function PaymentQrCard({
             style={{ width: qrSize, height: qrSize }}
             className="flex flex-col items-center justify-center gap-1.5 px-3 text-center"
           >
-            <span className="text-xl">⚠️</span>
+            <IconAlertTriangle className="w-6 h-6 text-amber-500" />
             <p className="text-[11px] font-bold text-red-600 leading-snug">
               Valid UPI ID Set Nahi Hai
             </p>

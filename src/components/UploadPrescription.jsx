@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
-import doctorImg from '../assets/dr3 (1).jpeg';
+import hbLogo from '../assets/hb logo.png';
 import { addPrescription, getStoreSettings } from '../utils/orderStaffStorage';
 import { uploadImageToImageKit } from '../utils/imagekitUpload';
+import { IconChatBubble, IconDocument, IconPhone } from './Icons';
 
 const DEFAULT_QUERY_WHATSAPP = '919455309600';
 
@@ -220,13 +221,13 @@ export default function UploadPrescription({ embedded = false }) {
           {/* ================= LEFT COLUMN: Doctor Visual & Trust Badges ================= */}
           <div className="md:col-span-5 bg-gradient-to-b from-[#eaf2ff] via-[#f1f6ff] to-[#e4efff] p-5 sm:p-6 lg:p-7 border-b md:border-b-0 md:border-r border-blue-200/70 flex flex-col justify-between">
             <div>
-              {/* Doctor Visual in elegant Circular Frame */}
+              {/* Store Logo in Circular Frame */}
               <div className="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto">
-                <div className="w-full h-full rounded-full overflow-hidden border-4 border-white shadow-md bg-white ring-4 ring-blue-300/60">
+                <div className="w-full h-full rounded-full overflow-hidden border-4 border-white shadow-md bg-white ring-4 ring-blue-300/60 flex items-center justify-center p-3.5">
                   <img
-                    src={doctorImg}
-                    alt="Doctor Consultation"
-                    className="w-full h-full object-cover object-top pointer-events-none"
+                    src={hbLogo}
+                    alt="Healthbuddy Ayushman Medicals Logo"
+                    className="w-full h-full object-contain pointer-events-none"
                   />
                 </div>
                 {/* Verified Healthcare Badge */}
@@ -488,8 +489,8 @@ export default function UploadPrescription({ embedded = false }) {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <div className="text-center p-0.5">
-                                <span className="text-lg">📄</span>
+                              <div className="flex flex-col items-center justify-center p-0.5 text-[#0356c5]">
+                                <IconDocument className="w-5 h-5" />
                                 <div className="text-[9px] text-slate-500 font-bold uppercase">PDF</div>
                               </div>
                             )}
@@ -582,8 +583,11 @@ export default function UploadPrescription({ embedded = false }) {
                 आपका पर्चा (Prescription) सबमिट हो गया है!
               </h3>
               
-              <div className="mt-2.5 p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs font-semibold leading-relaxed">
-                📞 कुछ ही देर में हमारे <strong>Admin / Pharmacist आपसे बात करेंगे</strong> और आपके पर्चे का वेरिफिकेशन पूरा करके ऑर्डर कन्फर्म करेंगे।
+              <div className="mt-2.5 p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs font-semibold leading-relaxed flex items-start gap-2 text-left">
+                <IconPhone className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  कुछ ही देर में हमारे <strong>Admin / Pharmacist आपसे बात करेंगे</strong> और आपके पर्चे का वेरिफिकेशन पूरा करके ऑर्डर कन्फर्म करेंगे।
+                </span>
               </div>
 
               <div className="my-3.5 p-3 bg-blue-50/80 rounded-xl border border-blue-200/60 text-xs text-slate-700 space-y-1.5 text-left">
@@ -613,7 +617,8 @@ export default function UploadPrescription({ embedded = false }) {
                     rel="noopener noreferrer"
                     className="w-full py-2.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold rounded-xl shadow-md transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-2"
                   >
-                    <span>💬 WhatsApp par Query Bhejein</span>
+                    <IconChatBubble className="w-4 h-4" />
+                    <span>WhatsApp par Query Bhejein</span>
                   </a>
                 )}
 

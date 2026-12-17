@@ -140,7 +140,7 @@ export default function Home() {
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Expert Pharmacists</h3>
-              <p className="text-xs text-slate-500">Free prescription verification</p>
+              <p className="text-xs text-slate-500">Free doctor&apos;s prescription verification</p>
             </div>
           </div>
         </section>

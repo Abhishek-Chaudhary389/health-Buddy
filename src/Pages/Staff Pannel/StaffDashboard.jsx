@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PaymentQrCard from '../../components/PaymentQrCard';
+import LogoutConfirmModal from '../../components/LogoutConfirmModal';
+import {
+  IconCash,
+  IconCheckCircle,
+  IconDocument,
+  IconMapPin,
+  IconPackage,
+  IconPhone,
+  IconPill,
+  IconQrCode,
+  IconTruck,
+} from '../../components/Icons';
 import {
   clearStaffSession,
   getPrescriptions,
@@ -19,6 +31,7 @@ export default function StaffDashboard() {
   const [paymentMethod, setPaymentMethod] = useState(null); // 'Cash' | 'QR' | null
   const [paymentChecked, setPaymentChecked] = useState(false);
   const [previewRx, setPreviewRx] = useState(null);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   useEffect(() => {
     if (!staff?.staffId) {
@@ -59,7 +72,12 @@ export default function StaffDashboard() {
   const displayedOrders = activeTab === 'assigned' ? assignedOrders : completedOrders;
 
   const handleLogout = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmLogout = () => {
     clearStaffSession();
+    setShowLogoutConfirm(false);
     navigate('/staff/login');
   };
 
@@ -174,7 +192,10 @@ export default function StaffDashboard() {
                 : 'text-slate-600 hover:bg-slate-50'
             }`}
           >
-            <span>📦 Assigned Orders</span>
+            <span className="inline-flex items-center gap-1.5">
+              <IconPackage className="w-4 h-4" />
+              <span>Assigned Orders</span>
+            </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'assigned' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-700'}`}>
               {assignedOrders.length}
             </span>
@@ -187,7 +208,10 @@ export default function StaffDashboard() {
                 : 'text-slate-600 hover:bg-slate-50'
             }`}
           >
-            <span>✅ Completed</span>
+            <span className="inline-flex items-center gap-1.5">
+              <IconCheckCircle className="w-4 h-4" />
+              <span>Completed</span>
+            </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] ${activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'}`}>
               {completedOrders.length}
             </span>
@@ -197,7 +221,9 @@ export default function StaffDashboard() {
         {/* ── Orders List ── */}
         {displayedOrders.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200/80 shadow-xs">
-            <div className="text-3xl mb-2">{activeTab === 'assigned' ? '🛵' : '✅'}</div>
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              {activeTab === 'assigned' ? <IconTruck className="w-6 h-6" /> : <IconCheckCircle className="w-6 h-6" />}
+            </div>
             <h3 className="text-sm sm:text-base font-black text-slate-800">
               {activeTab === 'assigned' ? 'कोई पेंडिंग ऑर्डर नहीं है' : 'अभी तक कोई ऑर्डर कंप्लीट नहीं हुआ है'}
             </h3>
@@ -249,7 +275,10 @@ export default function StaffDashboard() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-base font-black text-slate-900">{order.patient}</h3>
-                        <p className="text-xs text-slate-500 font-medium mt-0.5">📍 {order.address}</p>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5 inline-flex items-center gap-1">
+                          <IconMapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                          <span>{order.address}</span>
+                        </p>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-[10px] font-bold text-slate-400 uppercase">Payment</div>
@@ -269,7 +298,8 @@ export default function StaffDashboard() {
                         href={`tel:${order.phone}`}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0356c5] border border-blue-200 text-xs font-bold transition"
                       >
-                        <span>📞 Call: {order.phone}</span>
+                        <IconPhone className="w-3.5 h-3.5" />
+                        <span>Call: {order.phone}</span>
                       </a>
                       {(order.fileUrl || (Array.isArray(order.files) && order.files.length > 0)) && (
                         <button
@@ -277,8 +307,9 @@ export default function StaffDashboard() {
                           onClick={() => setPreviewRx(order)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
                         >
+                          <IconDocument className="w-3.5 h-3.5" />
                           <span>
-                            📄 View Parcha
+                            View Parcha
                             {Array.isArray(order.files) && order.files.length > 1
                               ? ` (${order.files.length})`
                               : ''}
@@ -296,7 +327,7 @@ export default function StaffDashboard() {
                         onClick={() => handleMedicineDeliveredOpenQr(order)}
                         className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        <span>💊</span>
+                        <IconPill className="w-4 h-4" />
                         <span>
                           {isAwaitingPayment
                             ? `पेमेंट मेथड चुनें & कन्फर्म करें (₹${order.amount})`
@@ -309,13 +340,23 @@ export default function StaffDashboard() {
                           <span>✓ पेमेंट प्राप्त (Paid ₹{order.amount})</span>
                           {order.paymentMethod && (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black border inline-flex items-center gap-1 ${
                                 order.paymentMethod === 'Cash'
                                   ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                   : 'bg-indigo-100 text-indigo-800 border-indigo-200'
                               }`}
                             >
-                              {order.paymentMethod === 'Cash' ? '💵 Cash' : '📱 QR'}
+                              {order.paymentMethod === 'Cash' ? (
+                                <>
+                                  <IconCash className="w-3 h-3" />
+                                  <span>Cash</span>
+                                </>
+                              ) : (
+                                <>
+                                  <IconQrCode className="w-3 h-3" />
+                                  <span>QR</span>
+                                </>
+                              )}
                             </span>
                           )}
                         </span>
@@ -367,7 +408,7 @@ export default function StaffDashboard() {
                       : 'border-slate-200 bg-slate-50/70 hover:border-emerald-300 text-slate-700'
                   }`}
                 >
-                  <span className="text-2xl">💵</span>
+                  <IconCash className="w-6 h-6 text-emerald-600" />
                   <span className="text-xs sm:text-sm font-black">Cash Payment</span>
                   <span className="text-[10px] font-semibold opacity-75">नकद पेमेंट</span>
                 </button>
@@ -384,7 +425,7 @@ export default function StaffDashboard() {
                       : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 text-slate-700'
                   }`}
                 >
-                  <span className="text-2xl">📱</span>
+                  <IconQrCode className="w-6 h-6 text-indigo-600" />
                   <span className="text-xs sm:text-sm font-black">QR Code (UPI)</span>
                   <span className="text-[10px] font-semibold opacity-75">स्कैन करके पेमेंट</span>
                 </button>
@@ -503,7 +544,8 @@ export default function StaffDashboard() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-[#0356c5] font-bold text-xs border border-blue-200"
                         >
-                          📄 Open PDF Prescription
+                          <IconDocument className="w-4 h-4" />
+                          <span>Open PDF Prescription</span>
                         </a>
                       ) : (
                         <img src={f.url} alt={f.name || 'Prescription'} className="max-w-full h-auto rounded-lg mx-auto" />
@@ -515,6 +557,14 @@ export default function StaffDashboard() {
           </div>
         </div>
       )}
+
+      <LogoutConfirmModal
+        open={showLogoutConfirm}
+        title="Staff Logout Confirm Karein"
+        message="Kya aap sach me Staff Panel se logout karna chahte hain?"
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={confirmLogout}
+      />
     </div>
   );
 }
