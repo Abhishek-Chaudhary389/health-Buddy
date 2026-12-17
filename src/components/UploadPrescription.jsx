@@ -512,7 +512,7 @@ export default function UploadPrescription({ embedded = false }) {
                 </div>
                 <div className="flex justify-between">
                   <span className="font-semibold text-slate-500">ऑफर (Offer):</span>
-                  <span className="font-bold text-emerald-700">Flat 25% Bachat Applied</span>
+                  <span className="font-bold text-emerald-700">Bachat Up to 80% Applied</span>
                 </div>
               </div>
 

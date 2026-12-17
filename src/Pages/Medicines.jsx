@@ -36,7 +36,7 @@ export default function Medicines() {
             <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/10 text-amber-300 text-xs font-bold border border-white/20">
               <span>📍 Basti Medicals</span>
               <span>•</span>
-              <span>Bachat 25% Applicable</span>
+              <span>Bachat Up to 80% Applicable</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
               Medicines <span className="text-amber-400">(दवाइयां)</span>

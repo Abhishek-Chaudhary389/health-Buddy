@@ -29,7 +29,7 @@ export default function Footer() {
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pr-2">
               <strong>Healthbuddy Ayushman Medicals</strong> Basti ka ek vishwasniya medical store hai. Yahan 100% genuine aur certified dawaiyan{' '}
-              <span className="text-amber-400 font-bold">Bachat 25%</span> ke sath milti hain. Experienced pharmacists dwara savdhani-purvak jaanch ke baad hi dawaiyan deliver ki jaati hain.
+              <span className="text-amber-400 font-bold">Bachat Up to 80%</span> ke sath milti hain. Experienced pharmacists dwara savdhani-purvak jaanch ke baad hi dawaiyan deliver ki jaati hain.
             </p>
 
             {/* Badges / Trust Markers */}
@@ -47,7 +47,7 @@ export default function Footer() {
                 Registered Pharmacists
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-amber-900/30 text-amber-300 border border-amber-800/50 flex items-center gap-1.5">
-                ★ Flat Bachat 25%
+                ★ Bachat Up to 80%
               </span>
             </div>
           </div>
@@ -93,13 +93,13 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-xs text-slate-300 font-medium">
               <li className="flex items-center gap-1.5">
-                <span className="text-emerald-400">✓</span> Bachat 25% on Orders
+                <span className="text-emerald-400">✓</span> Bachat Up to 80% on Orders
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="text-emerald-400">✓</span> Doorstep Fast Delivery
               </li>
               <li className="flex items-center gap-1.5">
-                <span className="text-emerald-400">✓</span> Free Parche Verification
+                <span className="text-emerald-400">✓</span> Free Doctor&apos;s Prescription Verification
               </li>
               <li className="flex items-center gap-1.5">
                 <span className="text-emerald-400">✓</span> 24x7 Emergency Help

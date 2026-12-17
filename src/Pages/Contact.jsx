@@ -48,8 +48,8 @@ export default function Contact() {
       a: 'Aap hamari website ke "Upload Prescription" section se parcha upload kar sakte hain, ya seedhe hamare WhatsApp number par photo bhej sakte hain. Hamare pharmacist turant check karenge.',
     },
     {
-      q: 'Bachat 25% offer ka labh kaise lein?',
-      a: 'Har medicine order par aapko guaranteed Bachat 25% ka benefit milta hai. Parche ki jaanch ke baad discounted bill provide kiya jata hai.',
+      q: 'Bachat Up to 80% offer ka labh kaise lein?',
+      a: 'Har medicine order par aapko Bachat Up to 80% ka benefit milta hai. Parche ki jaanch ke baad discounted bill provide kiya jata hai.',
     },
     {
       q: 'Kya yahan sabhi dawaiyan 100% genuine milti hain?',
@@ -227,7 +227,7 @@ export default function Contact() {
             </div>
             <div className="pt-3 border-t border-slate-100 mt-3">
               <span className="text-xs font-bold text-amber-600">
-                Bachat 25% Har Order Par
+                Bachat Up to 80% Har Order Par
               </span>
             </div>
           </div>
@@ -312,7 +312,7 @@ export default function Contact() {
                     <option value="Medicine Inquiry">Medicine Inquiry (दवा की जानकारी)</option>
                     <option value="Prescription Order">Prescription Order (पर्चा आर्डर)</option>
                     <option value="Home Delivery Request">Home Delivery Request (होम डिलीवरी)</option>
-                    <option value="Bachat 25% Offer Query">Bachat 25% Offer Query</option>
+                    <option value="Bachat Up to 80% Offer Query">Bachat Up to 80% Offer Query</option>
                     <option value="Other Feedback">Other Feedback / Other Inquiry</option>
                   </select>
                 </div>
@@ -339,7 +339,7 @@ export default function Contact() {
                   <Link to="/upload-prescription" className="text-[#0356c5] font-bold underline">
                     Upload Prescription page
                   </Link>{' '}
-                  par jakar photo upload kar sakte hain jahan aapko turant Bachat 25% milega!
+                  par jakar photo upload kar sakte hain jahan aapko turant Bachat Up to 80% milega!
                 </span>
               </div>
 
