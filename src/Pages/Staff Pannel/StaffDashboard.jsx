@@ -16,6 +16,7 @@ export default function StaffDashboard() {
   const [settings, setSettings] = useState(() => getStoreSettings());
   const [activeTab, setActiveTab] = useState('assigned'); // 'assigned' | 'completed'
   const [qrOrder, setQrOrder] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState(null); // 'Cash' | 'QR' | null
   const [paymentChecked, setPaymentChecked] = useState(false);
   const [previewRx, setPreviewRx] = useState(null);
 
@@ -74,13 +75,14 @@ export default function StaffDashboard() {
     );
     savePrescriptions(updated);
     setOrders(updated);
+    setPaymentMethod(null);
     setPaymentChecked(false);
     setQrOrder({ ...order, deliveryStep: 'awaiting_payment' });
   };
 
-  // Staff ticks payment received & completes order -> updates Admin Panel immediately
+  // Staff picks payment method & ticks payment received -> updates Admin Panel immediately
   const handleCompleteOrder = () => {
-    if (!qrOrder || !paymentChecked) return;
+    if (!qrOrder || !paymentMethod || !paymentChecked) return;
     const completedAt = new Date().toLocaleString('en-IN', {
       day: 'numeric',
       month: 'short',
@@ -95,6 +97,7 @@ export default function StaffDashboard() {
             ...o,
             status: 'Completed',
             paymentStatus: 'Paid',
+            paymentMethod,
             deliveryStep: 'completed',
             completedAt,
             completedBy: `${staff.name} (${staff.staffId})`,
@@ -104,6 +107,7 @@ export default function StaffDashboard() {
     savePrescriptions(updated);
     setOrders(updated);
     setQrOrder(null);
+    setPaymentMethod(null);
     setPaymentChecked(false);
   };
 
@@ -295,13 +299,26 @@ export default function StaffDashboard() {
                         <span>💊</span>
                         <span>
                           {isAwaitingPayment
-                            ? `QR Code खोलें & पेमेंट कन्फर्म करें (₹${order.amount})`
-                            : `मैंने दवाई दे दी → पेमेंट QR खोलें (₹${order.amount})`}
+                            ? `पेमेंट मेथड चुनें & कन्फर्म करें (₹${order.amount})`
+                            : `मैंने दवाई दे दी → पेमेंट लें (₹${order.amount})`}
                         </span>
                       </button>
                     ) : (
-                      <div className="flex items-center justify-between text-xs text-emerald-700 font-bold">
-                        <span>✓ पेमेंट प्राप्त व ऑर्डर पूर्ण (Paid ₹{order.amount})</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-700 font-bold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>✓ पेमेंट प्राप्त (Paid ₹{order.amount})</span>
+                          {order.paymentMethod && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                                order.paymentMethod === 'Cash'
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                              }`}
+                            >
+                              {order.paymentMethod === 'Cash' ? '💵 Cash' : '📱 QR'}
+                            </span>
+                          )}
+                        </span>
                         {order.completedAt && <span className="text-[10px] text-slate-400">{order.completedAt}</span>}
                       </div>
                     )}
@@ -313,7 +330,7 @@ export default function StaffDashboard() {
         )}
       </main>
 
-      {/* ══════════ QR CODE & PAYMENT CONFIRMATION MODAL ══════════ */}
+      {/* ══════════ PAYMENT METHOD & QR CONFIRMATION MODAL ══════════ */}
       {qrOrder && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto space-y-4">
@@ -332,27 +349,101 @@ export default function StaffDashboard() {
               </button>
             </div>
 
-            {/* Dynamic Payment QR with exact Amount below */}
-            <PaymentQrCard
-              amount={qrOrder.amount}
-              orderId={qrOrder.id}
-              upiId={qrOrder.upiId || settings.upiId}
-              storeName={settings.storeName}
-              customQrImage={settings.customQrImage}
-            />
+            {/* Step 1: Choose Payment Method */}
+            <div>
+              <p className="text-xs font-black text-slate-700 mb-2">
+                पेमेंट किस माध्यम से करना है? (Choose Payment Method)
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod('Cash');
+                    setPaymentChecked(false);
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-center transition cursor-pointer flex flex-col items-center gap-1 ${
+                    paymentMethod === 'Cash'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-emerald-300 text-slate-700'
+                  }`}
+                >
+                  <span className="text-2xl">💵</span>
+                  <span className="text-xs sm:text-sm font-black">Cash Payment</span>
+                  <span className="text-[10px] font-semibold opacity-75">नकद पेमेंट</span>
+                </button>
 
-            {/* Payment Tick Checkbox */}
-            <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={paymentChecked}
-                onChange={(e) => setPaymentChecked(e.target.checked)}
-                className="mt-0.5 w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
-              />
-              <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
-                हाँ, ग्राहक ने <span className="text-emerald-700 font-black">₹{qrOrder.amount}</span> का पूरा पेमेंट कर दिया है (Payment Received)
-              </span>
-            </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod('QR');
+                    setPaymentChecked(false);
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-center transition cursor-pointer flex flex-col items-center gap-1 ${
+                    paymentMethod === 'QR'
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-sm'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 text-slate-700'
+                  }`}
+                >
+                  <span className="text-2xl">📱</span>
+                  <span className="text-xs sm:text-sm font-black">QR Code (UPI)</span>
+                  <span className="text-[10px] font-semibold opacity-75">स्कैन करके पेमेंट</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Step 2A: If Cash Chosen -> Amount Box + Receive Checkbox */}
+            {paymentMethod === 'Cash' && (
+              <div className="space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 text-center">
+                  <div className="text-xs font-bold text-emerald-700">
+                    ग्राहक से नकद (Cash) प्राप्त करें
+                  </div>
+                  <div className="text-3xl font-black text-emerald-800 mt-1">
+                    ₹{(Number(qrOrder.amount) || 0).toLocaleString('en-IN')}
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={paymentChecked}
+                    onChange={(e) => setPaymentChecked(e.target.checked)}
+                    className="mt-0.5 w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                    हाँ, मुझे ग्राहक से{' '}
+                    <span className="text-emerald-700 font-black">₹{qrOrder.amount} Cash</span>{' '}
+                    प्राप्त हो गया है (Cash Received)
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {/* Step 2B: If QR Chosen -> Open QR Card + Confirmation Checkbox */}
+            {paymentMethod === 'QR' && (
+              <div className="space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <PaymentQrCard
+                  amount={qrOrder.amount}
+                  orderId={qrOrder.id}
+                  upiId={qrOrder.upiId || settings.upiId}
+                  storeName={settings.storeName}
+                  customQrImage={settings.customQrImage}
+                />
+
+                <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={paymentChecked}
+                    onChange={(e) => setPaymentChecked(e.target.checked)}
+                    className="mt-0.5 w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                    हाँ, ग्राहक ने QR पर{' '}
+                    <span className="text-emerald-700 font-black">₹{qrOrder.amount}</span> का पूरा पेमेंट कर दिया है (Payment Confirmed)
+                  </span>
+                </label>
+              </div>
+            )}
 
             <div className="flex gap-2.5">
               <button
@@ -364,11 +455,11 @@ export default function StaffDashboard() {
               </button>
               <button
                 type="button"
-                disabled={!paymentChecked}
+                disabled={!paymentMethod || !paymentChecked}
                 onClick={handleCompleteOrder}
                 className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-black rounded-xl shadow-md transition cursor-pointer"
               >
-                ✓ Order Complete Karein
+                ✓ Payment Confirmed
               </button>
             </div>
           </div>

@@ -1230,7 +1230,7 @@ export default function AdminDashboard() {
                           name={rx.patient}
                           action={
                             rx.status === 'Completed' || rx.status === 'Delivered'
-                              ? `completed & paid ₹${rx.amount || 0} (${rx.assignedStaffName || 'Store'}) · ${rx.id}`
+                              ? `completed & paid ₹${rx.amount || 0}${rx.paymentMethod ? ` (${rx.paymentMethod})` : ''} (${rx.assignedStaffName || 'Store'}) · ${rx.id}`
                               : rx.status === 'Assigned'
                               ? `assigned to ${rx.assignedStaffName} (${rx.assignedStaffId}) · ₹${rx.amount || 0}`
                               : `submitted prescription · ${rx.id}`
@@ -1360,13 +1360,24 @@ export default function AdminDashboard() {
                               {Number(rx.amount) > 0 ? (
                                 <div>
                                   <div className="text-sm font-black text-slate-900">₹{Number(rx.amount).toLocaleString('en-IN')}</div>
-                                  <span className={`inline-block text-[9px] font-black px-1.5 py-0.5 rounded ${
-                                    rx.paymentStatus === 'Paid'
-                                      ? 'bg-emerald-100 text-emerald-700'
-                                      : 'bg-amber-100 text-amber-700'
-                                  }`}>
-                                    {rx.paymentStatus === 'Paid' ? '✓ PAID' : 'QR Pending'}
-                                  </span>
+                                  <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                                    <span className={`inline-block text-[9px] font-black px-1.5 py-0.5 rounded ${
+                                      rx.paymentStatus === 'Paid'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : 'bg-amber-100 text-amber-700'
+                                    }`}>
+                                      {rx.paymentStatus === 'Paid' ? '✓ PAID' : 'Pending'}
+                                    </span>
+                                    {rx.paymentStatus === 'Paid' && rx.paymentMethod && (
+                                      <span className={`inline-block text-[9px] font-black px-1.5 py-0.5 rounded border ${
+                                        rx.paymentMethod === 'Cash'
+                                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                          : 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                                      }`}>
+                                        {rx.paymentMethod === 'Cash' ? '💵 Cash' : '📱 QR'}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               ) : (
                                 <span className="text-[11px] text-slate-400 font-semibold">Amount Not Set</span>
