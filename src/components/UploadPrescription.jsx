@@ -27,7 +27,7 @@ function buildPrescriptionWhatsappUrl(order) {
 }
 
 export default function UploadPrescription({ embedded = false }) {
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [patientDetails, setPatientDetails] = useState({
     name: '',
     phone: '',
@@ -66,38 +66,61 @@ export default function UploadPrescription({ embedded = false }) {
       errs.phone = 'मान्य 10 अंकों का मोबाइल नंबर दर्ज करें';
     }
     if (!patientDetails.address.trim()) errs.address = 'कृपया अपना पूरा पता दर्ज करें';
-    if (!selectedFile) errs.file = 'कृपया पर्चे की फोटो या PDF अपलोड करें';
+    if (selectedFiles.length === 0) errs.file = 'कृपया पर्चे की फोटो या PDF अपलोड करें';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const processUploadedFile = async (file) => {
-    if (!file) return;
-    const sizeStr =
-      file.size < 1024 * 1024
-        ? `${(file.size / 1024).toFixed(0)} KB`
-        : `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+  const processUploadedFiles = async (fileList) => {
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
 
     setIsUploadingFile(true);
-    try {
-      const { url } = await uploadImageToImageKit(file, '/healthbuddy/prescriptions', {
-        allowPdf: true,
-      });
-      setSelectedFile({ name: file.name, size: sizeStr, previewUrl: url });
-      setIsSubmitted(false);
-      if (errors.file) setErrors((prev) => ({ ...prev, file: '' }));
-    } catch (err) {
-      console.error('Prescription upload error:', err);
-      setErrors((prev) => ({
-        ...prev,
-        file: err?.message || 'Kripya valid JPG, PNG, WEBP image ya PDF upload karein.',
-      }));
-    } finally {
-      setIsUploadingFile(false);
+    const uploadedBatch = [];
+    let firstError = '';
+
+    for (const file of incoming) {
+      const sizeStr =
+        file.size < 1024 * 1024
+          ? `${(file.size / 1024).toFixed(0)} KB`
+          : `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+
+      try {
+        const { url } = await uploadImageToImageKit(file, '/healthbuddy/prescriptions', {
+          allowPdf: true,
+        });
+        uploadedBatch.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          size: sizeStr,
+          previewUrl: url,
+          isPdf: file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'),
+        });
+      } catch (err) {
+        console.error('Prescription upload error:', err);
+        if (!firstError) {
+          firstError = err?.message || 'Kripya valid JPG, PNG, WEBP image ya PDF upload karein.';
+        }
+      }
     }
+
+    if (uploadedBatch.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...uploadedBatch]);
+      setIsSubmitted(false);
+    }
+
+    setErrors((prev) => ({
+      ...prev,
+      file: firstError || '',
+    }));
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    setIsUploadingFile(false);
   };
 
-  const handleFileChange = (e) => processUploadedFile(e.target.files?.[0]);
+  const handleFileChange = (e) => processUploadedFiles(e.target.files);
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -111,11 +134,11 @@ export default function UploadPrescription({ embedded = false }) {
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
-    processUploadedFile(e.dataTransfer.files?.[0]);
+    processUploadedFiles(e.dataTransfer.files);
   };
 
-  const handleRemoveFile = () => {
-    setSelectedFile(null);
+  const handleRemoveFile = (idToRemove) => {
+    setSelectedFiles((prev) => prev.filter((item) => item.id !== idToRemove));
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -142,8 +165,13 @@ export default function UploadPrescription({ embedded = false }) {
       date: today,
       status: 'Pending',
       medicines: 'Rx Prescription Uploaded (Review Pending)',
-      file: selectedFile.name,
-      fileUrl: selectedFile.previewUrl || '',
+      file: selectedFiles.map((f) => f.name).join(', '),
+      fileUrl: selectedFiles[0]?.previewUrl || '',
+      files: selectedFiles.map((f) => ({
+        name: f.name,
+        size: f.size,
+        url: f.previewUrl || '',
+      })),
       amount: 0,
       assignedStaffId: '',
       assignedStaffName: '',
@@ -396,12 +424,13 @@ export default function UploadPrescription({ embedded = false }) {
                 </button>
 
                 <p className="text-slate-500 text-[11px] sm:text-xs font-medium mt-2">
-                  JPG, PNG या PDF फाइल (अधिकतम 5MB) सपोर्टेड है।
+                  Ek ya ek se zyada JPG, PNG ya PDF files select karein (har file max 5MB).
                 </p>
 
-                {/* Hidden Real File Input */}
+                {/* Hidden Real Multiple File Input */}
                 <input
                   type="file"
+                  multiple
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -409,77 +438,108 @@ export default function UploadPrescription({ embedded = false }) {
                 />
               </div>
 
-              {/* ================= UPLOADED PREVIEW SECTION ================= */}
-              {selectedFile && (
+              {errors.file && (
+                <p className="text-[11px] text-red-500 font-bold mt-1.5">{errors.file}</p>
+              )}
+
+              {/* ================= UPLOADED PREVIEW SECTION (MULTI-FILE) ================= */}
+              {selectedFiles.length > 0 && (
                 <div className="mt-3 animate-in fade-in zoom-in-95 duration-150">
                   {/* Preview Header Bar */}
-                  <div className="bg-[#e7f0fd] text-[#0356c5] font-black text-xs px-3.5 py-1.5 rounded-t-lg flex items-center gap-1.5 border border-blue-100">
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                      />
-                    </svg>
-                    <span>Uploaded Preview</span>
-                  </div>
-
-                  {/* Preview Content Body */}
-                  <div className="border border-t-0 border-blue-100 bg-white p-2.5 sm:p-3 rounded-b-lg flex items-center justify-between gap-3 shadow-2xs">
-                    {/* Thumbnail */}
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-18 sm:w-20 h-12 sm:h-13 rounded border border-slate-200 shrink-0 bg-slate-50 flex items-center justify-center overflow-hidden">
-                        {selectedFile.previewUrl.startsWith('data:image') ||
-                        selectedFile.previewUrl.endsWith('.png') ||
-                        selectedFile.previewUrl.endsWith('.jpg') ? (
-                          <img
-                            src={selectedFile.previewUrl}
-                            alt="Prescription preview"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="text-center p-0.5">
-                            <span className="text-lg">📄</span>
-                            <div className="text-[9px] text-slate-500 font-bold uppercase">PDF</div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* File Details */}
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-[13px] font-black text-slate-900 truncate">
-                          {selectedFile.name}
-                        </div>
-                        <div className="text-[11px] text-slate-500 font-semibold">
-                          ({selectedFile.size})
-                        </div>
-                        <div className="mt-0.5 inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black px-2 py-0.5 rounded-full">
-                          <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                          <span>File Selected</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Trash / Delete Action */}
-                    <button
-                      onClick={handleRemoveFile}
-                      title="Remove file"
-                      className="p-1.5 sm:p-2 rounded-full text-red-500 hover:text-red-700 bg-red-50/50 hover:bg-red-100 transition-colors cursor-pointer shrink-0"
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <div className="bg-[#e7f0fd] text-[#0356c5] font-black text-xs px-3.5 py-2 rounded-t-lg flex flex-wrap items-center justify-between gap-2 border border-blue-100">
+                    <div className="flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                         />
                       </svg>
+                      <span>
+                        {selectedFiles.length}{' '}
+                        {selectedFiles.length === 1 ? 'File Uploaded ✓' : 'Files Uploaded ✓'}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-2.5 py-1 rounded-full bg-[#0356c5] hover:bg-[#0249ab] text-white text-[11px] font-black inline-flex items-center gap-1 shadow-2xs cursor-pointer transition active:scale-95"
+                    >
+                      <span>+ Add More</span>
+                    </button>
+                  </div>
+
+                  {/* Preview Content Body (All Selected Files) */}
+                  <div className="border border-t-0 border-blue-100 bg-white p-2.5 sm:p-3 rounded-b-lg space-y-2.5 shadow-2xs">
+                    {selectedFiles.map((item, idx) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 p-2 rounded-lg bg-slate-50/70 border border-slate-100"
+                      >
+                        {/* Thumbnail */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-16 sm:w-18 h-12 rounded border border-slate-200 shrink-0 bg-white flex items-center justify-center overflow-hidden">
+                            {!item.isPdf && item.previewUrl ? (
+                              <img
+                                src={item.previewUrl}
+                                alt={`Prescription ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="text-center p-0.5">
+                                <span className="text-lg">📄</span>
+                                <div className="text-[9px] text-slate-500 font-bold uppercase">PDF</div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* File Details */}
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-[13px] font-black text-slate-900 truncate">
+                              {idx + 1}. {item.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 font-semibold">
+                              ({item.size})
+                            </div>
+                            <div className="mt-0.5 inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black px-2 py-0.5 rounded-full">
+                              <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                  fillRule="evenodd"
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                              <span>Uploaded</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Trash / Delete Action */}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFile(item.id)}
+                          title="Remove file"
+                          className="p-1.5 sm:p-2 rounded-full text-red-500 hover:text-red-700 bg-red-50/70 hover:bg-red-100 transition-colors cursor-pointer shrink-0"
+                        >
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full py-2 rounded-lg border border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 text-[#0356c5] font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+                    >
+                      <span>+ Aur Parcha / File Add Karein (Add More)</span>
                     </button>
                   </div>
                 </div>
@@ -561,7 +621,7 @@ export default function UploadPrescription({ embedded = false }) {
                   onClick={() => {
                     setIsSubmitted(false);
                     setPatientDetails({ name: '', phone: '', address: '' });
-                    setSelectedFile(null);
+                    setSelectedFiles([]);
                     if (fileInputRef.current) fileInputRef.current.value = '';
                   }}
                   className="w-full py-2.5 bg-[#0356c5] hover:bg-[#0249ab] text-white font-extrabold rounded-xl shadow-md transition-all cursor-pointer text-xs sm:text-sm"

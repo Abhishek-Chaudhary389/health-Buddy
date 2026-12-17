@@ -123,13 +123,29 @@ export async function upsertCollectionItem(collectionName, docId, item) {
     setStatus('connected', 'Firebase Firestore synced');
   } catch (err) {
     // Retry without embedded large DataURL if Firestore 1MB doc limit was hit
-    if (typeof payload.fileUrl === 'string' && payload.fileUrl.startsWith('data:')) {
+    const hasInlineDataUrl =
+      (typeof payload.fileUrl === 'string' && payload.fileUrl.startsWith('data:')) ||
+      (Array.isArray(payload.files) &&
+        payload.files.some((f) => typeof f?.url === 'string' && f.url.startsWith('data:')));
+
+    if (hasInlineDataUrl) {
       try {
-        await setDoc(
-          doc(db, collectionName, String(docId)),
-          { ...payload, fileUrl: '' },
-          { merge: true }
-        );
+        const compactPayload = {
+          ...payload,
+          fileUrl:
+            typeof payload.fileUrl === 'string' && payload.fileUrl.startsWith('data:')
+              ? ''
+              : payload.fileUrl || '',
+          ...(Array.isArray(payload.files)
+            ? {
+                files: payload.files.map((f) => ({
+                  ...f,
+                  url: typeof f?.url === 'string' && f.url.startsWith('data:') ? '' : f?.url || '',
+                })),
+              }
+            : {}),
+        };
+        await setDoc(doc(db, collectionName, String(docId)), compactPayload, { merge: true });
         setStatus('connected', 'Firebase Firestore synced');
         return;
       } catch (retryErr) {

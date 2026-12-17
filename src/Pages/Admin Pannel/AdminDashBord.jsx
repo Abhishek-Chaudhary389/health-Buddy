@@ -1333,13 +1333,14 @@ export default function AdminDashboard() {
                             </td>
                             <td className="px-4 py-3.5 text-xs text-slate-600">
                               <div className="max-w-[160px] truncate font-medium" title={rx.medicines}>{rx.medicines}</div>
-                              {rx.fileUrl && (
+                              {(rx.fileUrl || (Array.isArray(rx.files) && rx.files.length > 0)) && (
                                 <button
                                   type="button"
                                   onClick={() => setPreviewRx(rx)}
                                   className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer"
                                 >
                                   📄 View Parcha
+                                  {Array.isArray(rx.files) && rx.files.length > 1 ? ` (${rx.files.length})` : ''}
                                 </button>
                               )}
                             </td>
@@ -1869,8 +1870,36 @@ export default function AdminDashboard() {
               </div>
               <button onClick={() => setPreviewRx(null)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
             </div>
-            <div className="max-h-[70vh] overflow-auto rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2">
-              <img src={previewRx.fileUrl} alt="Prescription" className="max-w-full h-auto rounded-lg" />
+            <div className="max-h-[70vh] overflow-auto rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-3">
+              {(Array.isArray(previewRx.files) && previewRx.files.length > 0
+                ? previewRx.files
+                : [{ name: previewRx.file || 'Prescription', url: previewRx.fileUrl }]
+              )
+                .filter((f) => f?.url)
+                .map((f, idx) => {
+                  const isPdf =
+                    String(f.url).startsWith('data:application/pdf') ||
+                    String(f.name || '').toLowerCase().endsWith('.pdf');
+                  return (
+                    <div key={idx} className="space-y-1.5">
+                      <div className="text-[11px] font-bold text-slate-500">
+                        Parcha {idx + 1}: {f.name}
+                      </div>
+                      {isPdf ? (
+                        <a
+                          href={f.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-xs border border-indigo-200"
+                        >
+                          📄 Open PDF Prescription
+                        </a>
+                      ) : (
+                        <img src={f.url} alt={f.name || 'Prescription'} className="max-w-full h-auto rounded-lg mx-auto" />
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           </div>
         </div>
