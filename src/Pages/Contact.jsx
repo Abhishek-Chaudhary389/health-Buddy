@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { addPrescription, getStoreSettings } from '../utils/orderStaffStorage';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -11,6 +12,7 @@ export default function Contact() {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
   const [copiedText, setCopiedText] = useState('');
 
@@ -19,13 +21,74 @@ export default function Contact() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.phone) {
-      alert('Kripya apna naam aur phone number darj karein.');
+    if (isSubmitting) return;
+
+    const rawDigits = String(formData.phone || '').replace(/\D/g, '');
+    const cleanPhone =
+      rawDigits.length === 12 && rawDigits.startsWith('91')
+        ? rawDigits.slice(2)
+        : rawDigits.length === 11 && rawDigits.startsWith('0')
+        ? rawDigits.slice(1)
+        : rawDigits;
+
+    if (!formData.name.trim() || !/^[0-9]{10}$/.test(cleanPhone)) {
+      alert('Kripya apna naam aur 10-digit mobile number darj karein.');
       return;
     }
+
+    setIsSubmitting(true);
+    const refId = `HB-QRY-${Math.floor(10000 + Math.random() * 90000)}`;
+    const today = new Date().toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    const newQuery = {
+      id: refId,
+      patient: formData.name.trim(),
+      phone: cleanPhone,
+      address: formData.email.trim()
+        ? `Contact Form (${formData.email.trim()})`
+        : 'Contact Form Query',
+      date: today,
+      status: 'Pending',
+      medicines: `[${formData.subject}] ${formData.message.trim() || 'General Inquiry'}`,
+      amount: 0,
+      assignedStaffId: '',
+      assignedStaffName: '',
+      paymentStatus: 'Unpaid',
+      deliveryStep: 'pending',
+    };
+
+    try {
+      await addPrescription(newQuery);
+    } catch (err) {
+      console.error('Error saving contact query to Firebase:', err);
+    }
+
+    setIsSubmitting(false);
     setIsSubmitted(true);
+
+    const helplineDigits = String(getStoreSettings()?.helpline || '919455309600').replace(/\D/g, '');
+    const waNumber = helplineDigits.length === 10 ? `91${helplineDigits}` : helplineDigits || '919455309600';
+    const waText = [
+      `Name: ${newQuery.patient}`,
+      `Mobile Number: ${newQuery.phone}`,
+      `Subject: ${formData.subject}`,
+      `Message: ${formData.message.trim() || 'Inquiry'}`,
+      'Wait some time, Admin connect you shortly.',
+    ].join('\n');
+    const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
+
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+      window.location.href = whatsappUrl;
+    } else {
+      const waWin = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      if (!waWin) window.location.assign(whatsappUrl);
+    }
   };
 
   const handleCopy = (text, type) => {

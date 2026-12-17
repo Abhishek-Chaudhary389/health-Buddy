@@ -38,7 +38,15 @@ export default function UploadPrescription({ embedded = false }) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+
+  const normalizeTenDigitPhone = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+    return digits;
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -50,10 +58,11 @@ export default function UploadPrescription({ embedded = false }) {
 
   const validate = () => {
     const errs = {};
+    const cleanPhone = normalizeTenDigitPhone(patientDetails.phone);
     if (!patientDetails.name.trim()) errs.name = 'कृपया अपना नाम दर्ज करें';
-    if (!patientDetails.phone.trim()) {
+    if (!cleanPhone) {
       errs.phone = 'कृपया मोबाइल नंबर दर्ज करें';
-    } else if (!/^[0-9]{10}$/.test(patientDetails.phone.trim())) {
+    } else if (!/^[0-9]{10}$/.test(cleanPhone)) {
       errs.phone = 'मान्य 10 अंकों का मोबाइल नंबर दर्ज करें';
     }
     if (!patientDetails.address.trim()) errs.address = 'कृपया अपना पूरा पता दर्ज करें';
@@ -114,18 +123,21 @@ export default function UploadPrescription({ embedded = false }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) {
+    if (isSubmitting || isUploadingFile || !validate()) {
       return;
     }
+
+    setIsSubmitting(true);
 
     // Generate random Reference ID
     const refId = `HB-RX-${Math.floor(10000 + Math.random() * 90000)}`;
     const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const cleanPhone = normalizeTenDigitPhone(patientDetails.phone);
 
     const newPrescription = {
       id: refId,
       patient: patientDetails.name.trim(),
-      phone: patientDetails.phone.trim(),
+      phone: cleanPhone,
       address: patientDetails.address.trim(),
       date: today,
       status: 'Pending',
@@ -140,10 +152,9 @@ export default function UploadPrescription({ embedded = false }) {
     };
 
     const whatsappUrl = buildPrescriptionWhatsappUrl(newPrescription);
-    // Open WhatsApp query synchronously in the click handler so browsers do not block the tab
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
 
     try {
+      // Save to Firebase Firestore FIRST so mobile app-switch never aborts the Admin Panel save
       await addPrescription(newPrescription);
     } catch (err) {
       console.error('Error saving prescription to Firebase:', err);
@@ -151,6 +162,18 @@ export default function UploadPrescription({ embedded = false }) {
 
     setSubmittedOrder({ ...newPrescription, whatsappUrl });
     setIsSubmitted(true);
+    setIsSubmitting(false);
+
+    // Automatically open WhatsApp after Firestore confirms save (zero extra clicks needed)
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (isMobile) {
+      window.location.href = whatsappUrl;
+    } else {
+      const waWin = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      if (!waWin) {
+        window.location.assign(whatsappUrl);
+      }
+    }
   };
 
   return (
@@ -467,13 +490,19 @@ export default function UploadPrescription({ embedded = false }) {
             <div className="pt-1.5">
               <button
                 onClick={handleSubmit}
-                disabled={isUploadingFile}
+                disabled={isUploadingFile || isSubmitting}
                 className="w-full py-2.5 sm:py-3 bg-[#0356c5] hover:bg-[#0249ab] active:scale-[0.99] text-white font-black text-sm sm:text-base rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <svg className="w-4 h-4 transform rotate-45 -mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
                 </svg>
-                <span>{isUploadingFile ? 'Uploading Prescription...' : 'Submit Prescription'}</span>
+                <span>
+                  {isUploadingFile
+                    ? 'Uploading Prescription...'
+                    : isSubmitting
+                    ? 'Saving & Opening WhatsApp...'
+                    : 'Submit Prescription'}
+                </span>
               </button>
             </div>
           </div>
